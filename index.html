@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dues · khata for money owed to you</title>
+  <meta name="description" content="A free khata for Indian micro and small businesses: write down unpaid invoices, see the due date and interest under the MSMED Act, and send a polite reminder. Everything stays on your device." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <div>
+        <p class="wordmark">Dues</p>
+        <p class="strap">Khata for money owed to you</p>
+      </div>
+      <nav class="masthead-actions" aria-label="Main actions">
+        <button class="link" id="btn-sample" type="button">Fill in sample invoices</button>
+        <button class="btn" id="btn-add" type="button">Add an invoice</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap page">
+    <section class="summary" aria-label="Summary">
+      <h1 class="headline" id="headline">Nothing written down yet.</h1>
+      <dl class="figures">
+        <div><dt>Owed to you</dt><dd id="s-outstanding">₹0</dd></div>
+        <div class="late"><dt>Late right now</dt><dd id="s-overdue">₹0</dd><small id="s-overdue-count"></small></div>
+        <div><dt>Interest you can ask for</dt><dd id="s-interest">₹0</dd><small id="s-rate"></small></div>
+        <div><dt>Falling due this week</dt><dd id="s-soon">₹0</dd></div>
+      </dl>
+    </section>
+
+    <div id="eligibility" class="note" hidden></div>
+
+    <section class="block" aria-labelledby="h-buyers">
+      <h2 id="h-buyers">Who owes you</h2>
+      <div id="buyers"></div>
+    </section>
+
+    <section class="block" aria-labelledby="h-invoices">
+      <div class="block-head">
+        <h2 id="h-invoices">Invoices</h2>
+        <div class="tabs" role="radiogroup" aria-label="Which invoices to show">
+          <label><input type="radio" name="filter" value="open" checked /><span>Unpaid</span></label>
+          <label><input type="radio" name="filter" value="overdue" /><span>Late</span></label>
+          <label><input type="radio" name="filter" value="all" /><span>All</span></label>
+        </div>
+      </div>
+      <div id="invoices"></div>
+    </section>
+
+    <details class="block fold" id="settings">
+      <summary><h2>Your business details</h2><span class="fold-hint">Used in reminders. Fill this in once.</span></summary>
+      <form id="profile-form" class="form-grid">
+        <label>Business name<input name="name" autocomplete="organization" placeholder="Shree Ganesh Engineering" /></label>
+        <label>Udyam registration number<input name="udyam" placeholder="UDYAM-MH-00-0000000" /></label>
+        <label>Size of business
+          <select name="size">
+            <option value="micro">Micro</option>
+            <option value="small">Small</option>
+            <option value="medium">Medium</option>
+          </select>
+        </label>
+        <label>What you mainly do
+          <select name="activity">
+            <option value="manufacturing">Make things (manufacturing)</option>
+            <option value="services">Provide a service</option>
+            <option value="trading">Buy and sell (trading)</option>
+          </select>
+        </label>
+        <label>Your phone number<input name="phone" inputmode="tel" placeholder="Optional" /></label>
+        <label>RBI Bank Rate, %
+          <input name="bankRate" type="number" step="0.01" min="0" max="20" />
+          <small>5.75% on rbi.org.in when we last checked (2 Dec 2026). Change it if RBI does.</small>
+        </label>
+      </form>
+      <div class="row-actions">
+        <button class="link" id="btn-export" type="button">Save a backup file</button>
+        <label class="link file-link">Load a backup file<input type="file" id="file-import" accept="application/json" hidden /></label>
+        <button class="link danger" id="btn-clear" type="button">Erase everything</button>
+      </div>
+    </details>
+
+    <details class="block fold">
+      <summary><h2>How the due date and interest are worked out</h2></summary>
+      <div class="prose">
+        <p><b>Due date.</b> If you and the buyer agreed in writing, it is the agreed number of days from delivery, but never more than 45. If nothing was agreed in writing, it is 15 days. If the buyer objected to the goods in writing within 15 days, the count starts from the day you sorted it out. (MSMED Act, 2006, Section 15.)</p>
+        <p><b>Interest.</b> From the day after the due date, the buyer owes compound interest, added monthly, at three times the RBI Bank Rate. This applies even if your agreement says otherwise. (Section 16.)</p>
+        <p><b>Who this covers.</b> Micro and small businesses registered on Udyam that make things or provide services. Traders and medium businesses are usually not covered.</p>
+        <p><b>Why buyers care.</b> A buyer who pays a micro or small supplier late can lose the income-tax deduction for that expense until they pay (Section 43B(h)).</p>
+      </div>
+    </details>
+  </main>
+
+  <footer class="wrap colophon">
+    <p>Your invoices are kept only in this browser, on this device. Nothing is sent anywhere.</p>
+    <p>Dues works out dates and estimates interest, and drafts letters you can send in your own name. It is not legal advice. The interest uses one Bank Rate for the whole period, so treat it as an estimate and check before you take legal action.</p>
+  </footer>
+
+  <dialog id="dlg-invoice" aria-labelledby="dlg-invoice-title">
+    <form id="invoice-form" method="dialog" class="sheet">
+      <h2 id="dlg-invoice-title">Add an invoice</h2>
+      <input type="hidden" name="id" />
+      <fieldset>
+        <legend>Buyer</legend>
+        <div class="form-grid">
+          <label>Name<input name="buyer" required placeholder="ABC Motors Pvt Ltd" /></label>
+          <label>WhatsApp number<input name="buyerPhone" inputmode="tel" placeholder="98765 43210" /></label>
+          <label>Email<input name="buyerEmail" type="email" placeholder="Optional" /></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Invoice</legend>
+        <div class="form-grid">
+          <label>Invoice number<input name="invoiceNo" required /></label>
+          <label>Invoice date<input name="invoiceDate" type="date" /></label>
+          <label>Amount, ₹<input name="amount" type="number" min="1" step="0.01" required /></label>
+          <label>Delivered / work done on<input name="deliveryDate" type="date" required /></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Payment terms</legend>
+        <label class="check"><input type="checkbox" name="hasAgreement" /> We agreed the payment days in writing</label>
+        <div class="form-grid">
+          <label>Agreed days<input name="agreedDays" type="number" min="0" max="365" placeholder="30" /><small>The law caps this at 45.</small></label>
+          <label>Accepted on<input name="acceptanceDate" type="date" /><small>Only if the buyer objected in writing. Otherwise leave blank.</small></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Already received</legend>
+        <div class="form-grid">
+          <label>Amount received, ₹<input name="paidAmount" type="number" min="0" step="0.01" placeholder="0" /></label>
+          <label>Received on<input name="paidDate" type="date" /></label>
+        </div>
+      </fieldset>
+      <p class="form-error" id="invoice-error" role="alert"></p>
+      <div class="sheet-actions">
+        <button class="link" type="button" id="btn-cancel-invoice">Cancel</button>
+        <button class="btn" type="submit" id="btn-save-invoice">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-remind" aria-labelledby="dlg-remind-title">
+    <div class="sheet">
+      <h2 id="dlg-remind-title">Write a reminder</h2>
+      <div class="tabs" role="radiogroup" aria-label="How firm should it be">
+        <label><input type="radio" name="tone" value="friendly" checked /><span>Polite</span></label>
+        <label><input type="radio" name="tone" value="firm" /><span>Firm</span></label>
+        <label><input type="radio" name="tone" value="final" /><span>Last reminder</span></label>
+      </div>
+      <p class="hint" id="tone-hint"></p>
+      <textarea id="remind-text" rows="13" aria-label="Reminder text"></textarea>
+      <p class="hint">Change anything you like. Nothing is sent until you send it yourself.</p>
+      <div class="sheet-actions">
+        <button class="link" type="button" id="btn-close-remind">Close</button>
+        <button class="btn quiet" type="button" id="btn-copy">Copy text</button>
+        <a class="btn quiet" id="btn-email" href="#" target="_blank" rel="noopener">Email</a>
+        <a class="btn" id="btn-whatsapp" href="#" target="_blank" rel="noopener">Send on WhatsApp</a>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="calc.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

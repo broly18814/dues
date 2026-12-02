@@ -1,0 +1,504 @@
+/* Dues — screen logic. Data lives only in this browser (localStorage). */
+(function () {
+  'use strict';
+  const C = window.DuesCalc;
+  const STORE_KEY = 'dues.v1';
+  const DEFAULT_BANK_RATE = 5.75; // rbi.org.in "Bank Rate", checked 2 Dec 2026
+
+  // ---------- state ----------
+  let state = load();
+
+  function blankState() {
+    return {
+      profile: { name: '', udyam: '', size: 'micro', activity: 'manufacturing', phone: '' },
+      settings: { bankRate: DEFAULT_BANK_RATE },
+      invoices: [],
+    };
+  }
+
+  function normalise(s) {
+    const b = blankState();
+    return {
+      profile: Object.assign(b.profile, (s && s.profile) || {}),
+      settings: Object.assign(b.settings, (s && s.settings) || {}),
+      invoices: s && Array.isArray(s.invoices) ? s.invoices : [],
+    };
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      return raw ? normalise(JSON.parse(raw)) : blankState();
+    } catch (e) {
+      return blankState();
+    }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    } catch (e) {
+      toast('This browser would not save. Use “Save a backup file”.');
+    }
+  }
+
+  // ---------- helpers ----------
+  const $ = (sel) => document.querySelector(sel);
+  const inr0 = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+  const inr2 = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const money = (x) => inr0.format(Math.round(x || 0));
+  const money2 = (x) => inr2.format(x || 0);
+
+  function todayISO() {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+
+  function fmtDate(iso) {
+    const t = C.parseISO(iso);
+    if (t === null) return '—';
+    return new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+  let toastTimer;
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  function statusText(a) {
+    switch (a.status) {
+      case 'overdue': return `${plural(a.daysOverdue, 'day')} late`;
+      case 'due-soon': return a.daysToDue === 0 ? 'Due today' : `Due in ${plural(a.daysToDue, 'day')}`;
+      case 'not-due': return `Due in ${plural(a.daysToDue, 'day')}`;
+      case 'paid': return 'Paid on time';
+      case 'paid-late': return 'Paid late, interest due';
+      default: return '';
+    }
+  }
+
+  function analysed() {
+    const today = todayISO();
+    return state.invoices
+      .map((inv) => ({ inv, a: C.analyseInvoice(inv, state.settings.bankRate, today) }))
+      .filter((r) => r.a.valid);
+  }
+
+  function currentFilter() {
+    const el = document.querySelector('input[name="filter"]:checked');
+    return el ? el.value : 'open';
+  }
+
+  // ---------- render ----------
+  function render() {
+    const rows = analysed();
+
+    let outstanding = 0, overdue = 0, overdueCount = 0, interest = 0, soon = 0;
+    for (const { a } of rows) {
+      outstanding += a.outstanding;
+      interest += a.interest;
+      if (a.status === 'overdue') { overdue += a.outstanding; overdueCount += 1; }
+      if (a.outstanding > 0 && a.daysToDue !== null && a.daysToDue <= 7) soon += a.outstanding;
+    }
+
+    const h = $('#headline');
+    if (!rows.length) {
+      h.textContent = 'Nothing written down yet.';
+    } else if (outstanding <= 0) {
+      h.innerHTML = interest > 0
+        ? `Everyone has paid. You can still ask for <span class="amt">${money(interest)}</span> in interest.`
+        : 'Everyone has paid. Nothing is owed to you.';
+    } else if (overdue > 0) {
+      h.innerHTML = `Buyers owe you <span class="amt">${money(outstanding)}</span>. <span class="late-amt">${money(overdue)}</span> of it is late.`;
+    } else {
+      h.innerHTML = `Buyers owe you <span class="amt">${money(outstanding)}</span>. None of it is late yet.`;
+    }
+
+    $('#s-outstanding').textContent = money(outstanding);
+    $('#s-overdue').textContent = money(overdue);
+    $('#s-overdue-count').textContent = overdueCount ? `on ${plural(overdueCount, 'invoice')}` : '';
+    $('#s-interest').textContent = money(interest);
+    $('#s-rate').textContent = `at ${C.round2(3 * state.settings.bankRate)}% a year`;
+    $('#s-soon').textContent = money(soon);
+
+    renderNote();
+    renderBuyers(rows);
+    renderInvoices(rows);
+  }
+
+  function renderNote() {
+    const box = $('#eligibility');
+    const p = state.profile;
+    if (!state.invoices.length) { box.hidden = true; return; }
+    const e = C.eligibility(p);
+    if (!e.notes.length) { box.hidden = true; return; }
+    box.hidden = false;
+    const lead = e.ok
+      ? 'Before you send a firm reminder:'
+      : 'The late-payment law may not cover your business:';
+    box.innerHTML = `<p><b>${lead}</b></p><ul>${e.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
+      <p><button class="link strong" type="button" data-open-settings>Add your business details</button></p>`;
+  }
+
+  function renderBuyers(rows) {
+    const map = new Map();
+    for (const { inv, a } of rows) {
+      if (a.outstanding <= 0 && a.interest <= 0) continue;
+      const key = (inv.buyer || '').trim().toLowerCase();
+      const b = map.get(key) || { name: inv.buyer, outstanding: 0, overdue: 0, interest: 0, maxDays: 0, count: 0 };
+      b.outstanding += a.outstanding;
+      b.interest += a.interest;
+      b.count += 1;
+      if (a.status === 'overdue') b.overdue += a.outstanding;
+      b.maxDays = Math.max(b.maxDays, a.daysOverdue);
+      map.set(key, b);
+    }
+    const list = [...map.values()].sort((x, y) => y.overdue - x.overdue || y.outstanding - x.outstanding);
+    if (!list.length) {
+      $('#buyers').innerHTML = '<p class="empty">No one owes you anything right now.</p>';
+      return;
+    }
+    const tot = list.reduce((t, b) => ({ o: t.o + b.outstanding, l: t.l + b.overdue, i: t.i + b.interest }), { o: 0, l: 0, i: 0 });
+    $('#buyers').innerHTML = `
+      <table class="ledger">
+        <thead><tr><th>Buyer</th><th class="num">Owes you</th><th class="num">Of which late</th><th class="num">Interest</th><th class="num">Longest wait</th></tr></thead>
+        <tbody>
+          ${list.map((b) => `
+          <tr class="${b.overdue > 0 ? 'is-late' : ''}">
+            <td><span class="party">${esc(b.name)}</span><span class="sub">${plural(b.count, 'invoice')}</span></td>
+            <td class="num" data-label="Owes you">${money(b.outstanding)}</td>
+            <td class="num owed${b.overdue ? '' : ' nil'}" data-label="Of which late">${b.overdue ? money(b.overdue) : '—'}</td>
+            <td class="num${b.interest ? '' : ' nil'}" data-label="Interest">${b.interest ? money(b.interest) : '—'}</td>
+            <td class="num${b.maxDays ? '' : ' nil'}" data-label="Longest wait">${b.maxDays ? plural(b.maxDays, 'day') + ' late' : '—'}</td>
+          </tr>`).join('')}
+        </tbody>
+        ${list.length > 1 ? `<tfoot><tr>
+          <td>Total</td>
+          <td class="num" data-label="Owes you">${money(tot.o)}</td>
+          <td class="num" data-label="Of which late">${money(tot.l)}</td>
+          <td class="num" data-label="Interest">${money(tot.i)}</td>
+          <td class="num"></td>
+        </tr></tfoot>` : ''}
+      </table>`;
+  }
+
+  function renderInvoices(rows) {
+    const f = currentFilter();
+    const filtered = rows
+      .filter(({ a }) => {
+        if (f === 'open') return a.outstanding > 0 || a.status === 'paid-late';
+        if (f === 'overdue') return a.status === 'overdue';
+        return true;
+      })
+      .sort((x, y) => (y.a.daysOverdue - x.a.daysOverdue) || x.a.dueDate.localeCompare(y.a.dueDate));
+
+    if (!filtered.length) {
+      $('#invoices').innerHTML = state.invoices.length
+        ? '<p class="empty">Nothing here for this view.</p>'
+        : '<p class="empty">Write down your first unpaid invoice with “Add an invoice”, or fill in a few sample ones to see how it works.</p>';
+      return;
+    }
+
+    $('#invoices').innerHTML = `
+      <table class="ledger">
+        <thead><tr>
+          <th>Buyer &amp; invoice</th><th class="num">Amount</th><th class="num">Still to come</th>
+          <th class="num">Due by</th><th class="num">Interest</th><th>Status</th><th><span class="sr">Actions</span></th>
+        </tr></thead>
+        <tbody>
+          ${filtered.map(({ inv, a }) => `
+          <tr data-id="${esc(inv.id)}" class="${a.status === 'overdue' ? 'is-late' : ''}">
+            <td><span class="party">${esc(inv.buyer)}</span>
+              <span class="sub">No. ${esc(inv.invoiceNo)} · delivered ${fmtDate(inv.deliveryDate)}</span></td>
+            <td class="num" data-label="Amount">${money(Number(inv.amount))}</td>
+            <td class="num owed${a.outstanding > 0 ? '' : ' nil'}" data-label="Still to come">${a.outstanding > 0 ? money(a.outstanding) : '—'}</td>
+            <td class="num" data-label="Due by">${fmtDate(a.dueDate)}</td>
+            <td class="num${a.interest > 0 ? '' : ' nil'}" data-label="Interest">${a.interest > 0 ? money(a.interest) : '—'}</td>
+            <td><span class="status ${a.status}">${statusText(a)}</span></td>
+            <td><div class="row-links">
+              ${a.outstanding > 0 || a.interest > 0 ? '<button class="link strong" data-act="remind" type="button">Remind</button>' : ''}
+              ${a.outstanding > 0 ? '<button class="link" data-act="paid" type="button">Mark paid</button>' : ''}
+              <button class="link" data-act="edit" type="button">Edit</button>
+              <button class="link danger" data-act="delete" type="button">Delete</button>
+            </div></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  }
+
+  // ---------- business details ----------
+  function fillProfileForm() {
+    const f = $('#profile-form');
+    f.name.value = state.profile.name;
+    f.udyam.value = state.profile.udyam;
+    f.size.value = state.profile.size;
+    f.activity.value = state.profile.activity;
+    f.phone.value = state.profile.phone;
+    f.bankRate.value = state.settings.bankRate;
+  }
+
+  $('#profile-form').addEventListener('input', (e) => {
+    const f = e.currentTarget;
+    state.profile = {
+      name: f.name.value.trim(),
+      udyam: f.udyam.value.trim(),
+      size: f.size.value,
+      activity: f.activity.value,
+      phone: f.phone.value.trim(),
+    };
+    const br = parseFloat(f.bankRate.value);
+    if (Number.isFinite(br) && br >= 0 && br <= 20) state.settings.bankRate = br;
+    save();
+    render();
+  });
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-open-settings]')) {
+      const s = $('#settings');
+      s.open = true;
+      s.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setTimeout(() => $('#profile-form').name.focus(), 350);
+    }
+  });
+
+  // ---------- invoice dialog ----------
+  const dlgInv = $('#dlg-invoice');
+  const invForm = $('#invoice-form');
+  const FIELDS = ['id', 'buyer', 'buyerPhone', 'buyerEmail', 'invoiceNo', 'invoiceDate', 'amount', 'deliveryDate', 'acceptanceDate', 'agreedDays', 'paidAmount', 'paidDate'];
+
+  function openInvoice(inv) {
+    invForm.reset();
+    $('#invoice-error').textContent = '';
+    $('#dlg-invoice-title').textContent = inv ? 'Change this invoice' : 'Add an invoice';
+    if (inv) {
+      for (const k of FIELDS) invForm[k].value = inv[k] == null ? '' : inv[k];
+      invForm.hasAgreement.checked = !!inv.hasAgreement;
+    } else {
+      invForm.id.value = '';
+      invForm.deliveryDate.value = todayISO();
+    }
+    dlgInv.showModal();
+    invForm.buyer.focus();
+  }
+
+  invForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = invForm;
+    const inv = {
+      id: f.id.value || uid(),
+      buyer: f.buyer.value.trim(),
+      buyerPhone: f.buyerPhone.value.trim(),
+      buyerEmail: f.buyerEmail.value.trim(),
+      invoiceNo: f.invoiceNo.value.trim(),
+      invoiceDate: f.invoiceDate.value,
+      amount: parseFloat(f.amount.value),
+      deliveryDate: f.deliveryDate.value,
+      acceptanceDate: f.acceptanceDate.value,
+      hasAgreement: f.hasAgreement.checked,
+      agreedDays: f.agreedDays.value === '' ? '' : parseInt(f.agreedDays.value, 10),
+      paidAmount: f.paidAmount.value === '' ? 0 : parseFloat(f.paidAmount.value),
+      paidDate: f.paidDate.value,
+    };
+    const err = validate(inv);
+    if (err) { $('#invoice-error').textContent = err; return; }
+    const i = state.invoices.findIndex((x) => x.id === inv.id);
+    if (i >= 0) state.invoices[i] = inv; else state.invoices.push(inv);
+    save();
+    dlgInv.close();
+    render();
+    toast('Saved');
+  });
+
+  function validate(inv) {
+    if (!inv.buyer) return 'Who is the buyer?';
+    if (!inv.invoiceNo) return 'Add the invoice number.';
+    if (!(inv.amount > 0)) return 'The amount should be more than zero.';
+    if (!C.parseISO(inv.deliveryDate)) return 'When were the goods delivered or the work done?';
+    if (inv.acceptanceDate && C.daysBetween(inv.deliveryDate, inv.acceptanceDate) < 0) return 'The accepted date can’t be before delivery.';
+    if (inv.hasAgreement && inv.agreedDays === '') return 'How many days did you agree? Or untick the box.';
+    if (inv.paidAmount < 0) return 'The amount received can’t be negative.';
+    if (inv.paidAmount > inv.amount) return 'You can’t have received more than the invoice amount.';
+    if (inv.paidAmount > 0 && !C.parseISO(inv.paidDate)) return 'When did the money come in?';
+    return '';
+  }
+
+  $('#btn-cancel-invoice').addEventListener('click', () => dlgInv.close());
+  $('#btn-add').addEventListener('click', () => openInvoice(null));
+
+  // ---------- row actions ----------
+  $('#invoices').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    const id = btn.closest('tr').dataset.id;
+    const inv = state.invoices.find((x) => x.id === id);
+    if (!inv) return;
+    const act = btn.dataset.act;
+    if (act === 'edit') openInvoice(inv);
+    if (act === 'delete' && confirm(`Delete invoice ${inv.invoiceNo} from ${inv.buyer}? You can’t undo this.`)) {
+      state.invoices = state.invoices.filter((x) => x.id !== id);
+      save(); render(); toast('Deleted');
+    }
+    if (act === 'paid') {
+      inv.paidAmount = Number(inv.amount);
+      inv.paidDate = todayISO();
+      save(); render(); toast('Marked as paid today');
+    }
+    if (act === 'remind') openRemind(inv);
+  });
+
+  document.querySelectorAll('input[name="filter"]').forEach((r) => r.addEventListener('change', render));
+
+  // ---------- reminders ----------
+  const dlgRem = $('#dlg-remind');
+  let remindInv = null;
+  const TONE_HINT = {
+    friendly: 'A gentle nudge. Good for the first reminder or before the due date.',
+    firm: 'Mentions the MSMED Act and the buyer’s tax deduction. Use once a payment is late.',
+    final: 'Shows the interest and says you may go to the MSME dispute portal. Use only if you are ready to.',
+  };
+
+  function openRemind(inv) {
+    remindInv = inv;
+    const a = C.analyseInvoice(inv, state.settings.bankRate, todayISO());
+    const tone = a.status === 'overdue' ? (a.daysOverdue > 30 ? 'final' : 'firm') : 'friendly';
+    dlgRem.querySelector(`input[name="tone"][value="${tone}"]`).checked = true;
+    updateRemind();
+    dlgRem.showModal();
+  }
+
+  function message(tone, inv, a) {
+    const p = state.profile;
+    const seller = p.name || '[Your business name]';
+    const sizeWord = p.size === 'small' ? 'small' : 'micro';
+    const udyamLine = p.udyam ? `\nUdyam Registration No.: ${p.udyam}` : '';
+    const phoneLine = p.phone ? `\nPhone: ${p.phone}` : '';
+    const invRef = `invoice no. ${inv.invoiceNo}${inv.invoiceDate ? ' dated ' + fmtDate(inv.invoiceDate) : ''}`;
+    const isOverdue = a.status === 'overdue';
+    const sign = `\n\nRegards,\n${seller}${udyamLine}${phoneLine}`;
+
+    if (tone === 'friendly') {
+      return `Dear ${inv.buyer},
+
+Greetings from ${seller}. A gentle reminder that payment of ${money2(a.outstanding)} for ${invRef} ${isOverdue ? 'was' : 'is'} due on ${fmtDate(a.dueDate)}.
+
+Could you please arrange the payment? If it has already been processed, kindly share the details and ignore this message.
+
+Thank you for your continued business.${sign}`;
+    }
+
+    if (tone === 'firm') {
+      return `Dear ${inv.buyer},
+
+This is about payment of ${money2(a.outstanding)} for ${invRef}, which was due on ${fmtDate(a.dueDate)}${isOverdue ? ` and is now ${plural(a.daysOverdue, 'day')} late` : ''}.
+
+We are a ${sizeWord} enterprise registered on Udyam. Under Sections 15 and 16 of the Micro, Small and Medium Enterprises Development Act, 2006, payment to micro and small enterprises has to be made within the agreed period (not more than 45 days), and late amounts carry compound interest at three times the bank rate notified by the RBI. Late payment to micro and small enterprises can also affect the buyer's income-tax deduction for the year (Section 43B(h)).
+
+We value working with you and request you to clear the amount within 7 days.${sign}`;
+    }
+
+    return `Dear ${inv.buyer},
+
+Despite earlier reminders, payment of ${money2(a.outstanding)} for ${invRef}, due on ${fmtDate(a.dueDate)}, is still pending${isOverdue ? ` (${plural(a.daysOverdue, 'day')} late)` : ''}.
+
+Under Section 16 of the MSMED Act, 2006, interest of about ${money2(a.interest)} (worked out up to ${fmtDate(todayISO())}) is payable on this delay, which brings the total to ${money2(a.claimTotal)}.
+
+Please clear the dues within 7 days of this message. If we do not receive payment, we may have to file a reference on the MSME Online Dispute Resolution portal (odr.msme.gov.in), as the MSMED Act provides.${sign}`;
+  }
+
+  function updateRemind() {
+    if (!remindInv) return;
+    const tone = dlgRem.querySelector('input[name="tone"]:checked').value;
+    const a = C.analyseInvoice(remindInv, state.settings.bankRate, todayISO());
+    $('#tone-hint').textContent = TONE_HINT[tone];
+    $('#remind-text').value = message(tone, remindInv, a);
+    syncLinks();
+  }
+
+  function syncLinks() {
+    const text = $('#remind-text').value;
+    const digits = (remindInv.buyerPhone || '').replace(/\D/g, '');
+    const phone = digits.length === 10 ? '91' + digits : digits;
+    $('#btn-whatsapp').href = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+    const subject = `Payment reminder: invoice ${remindInv.invoiceNo}`;
+    $('#btn-email').href = `mailto:${encodeURIComponent(remindInv.buyerEmail || '')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
+  }
+
+  dlgRem.addEventListener('change', (e) => { if (e.target.name === 'tone') updateRemind(); });
+  $('#remind-text').addEventListener('input', syncLinks);
+  $('#btn-close-remind').addEventListener('click', () => dlgRem.close());
+  $('#btn-copy').addEventListener('click', async () => {
+    const text = $('#remind-text').value;
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Copied');
+    } catch (e) {
+      $('#remind-text').select();
+      toast('Selected. Press Ctrl+C (or Cmd+C) to copy.');
+    }
+  });
+
+  // ---------- backup / erase / sample ----------
+  $('#btn-export').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `dues-backup-${todayISO()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  $('#file-import').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const s = JSON.parse(await file.text());
+      if (!s || !Array.isArray(s.invoices)) throw new Error('bad file');
+      if (!confirm(`Replace what you have now with this backup (${plural(s.invoices.length, 'invoice')})?`)) return;
+      state = normalise(s);
+      save(); fillProfileForm(); render(); toast('Backup loaded');
+    } catch (err) {
+      toast('That file isn’t a Dues backup.');
+    } finally {
+      e.target.value = '';
+    }
+  });
+
+  $('#btn-clear').addEventListener('click', () => {
+    if (!confirm('Erase all invoices and details from this browser? Save a backup first if you need it. You can’t undo this.')) return;
+    state = blankState();
+    save(); fillProfileForm(); render(); toast('Everything erased');
+  });
+
+  $('#btn-sample').addEventListener('click', () => {
+    if (state.invoices.length && !confirm('Add 4 sample invoices to your list? You can delete them later.')) return;
+    const d = (n) => C.addDays(todayISO(), n);
+    const sample = [
+      { buyer: 'Prakash Auto Components (sample)', invoiceNo: 'S-101', invoiceDate: d(-78), amount: 185000, deliveryDate: d(-75), hasAgreement: true, agreedDays: 45, paidAmount: 0, paidDate: '' },
+      { buyer: 'Prakash Auto Components (sample)', invoiceNo: 'S-109', invoiceDate: d(-40), amount: 92000, deliveryDate: d(-38), hasAgreement: true, agreedDays: 45, paidAmount: 0, paidDate: '' },
+      { buyer: 'Metro Builders (sample)', invoiceNo: 'S-112', invoiceDate: d(-35), amount: 64000, deliveryDate: d(-33), hasAgreement: false, agreedDays: '', paidAmount: 20000, paidDate: d(-10) },
+      { buyer: 'Green Leaf Foods (sample)', invoiceNo: 'S-118', invoiceDate: d(-5), amount: 41000, deliveryDate: d(-5), hasAgreement: true, agreedDays: 30, paidAmount: 0, paidDate: '' },
+    ].map((x) => Object.assign({ id: uid(), buyerPhone: '', buyerEmail: '', acceptanceDate: '' }, x));
+    state.invoices.push(...sample);
+    save(); render(); toast('Sample invoices added');
+  });
+
+  // ---------- start ----------
+  fillProfileForm();
+  render();
+})();
