@@ -16,6 +16,7 @@
       </div>
       <nav class="masthead-actions" aria-label="Main actions">
         <button class="link" id="btn-sample" type="button">Fill in sample invoices</button>
+        <button class="link" id="btn-feedback" type="button" data-open-feedback hidden>Tell us what you need</button>
         <button class="btn" id="btn-add" type="button">Add an invoice</button>
       </nav>
     </div>
@@ -49,6 +50,20 @@
         </div>
       </div>
       <div id="invoices"></div>
+    </section>
+
+    <section class="block" id="reviews-block" aria-labelledby="h-reviews" hidden>
+      <div class="block-head">
+        <h2 id="h-reviews">What people say</h2>
+        <button class="link strong" type="button" data-open-feedback>Write a review</button>
+      </div>
+      <div id="reviews"></div>
+    </section>
+
+    <section class="block ask" id="ask-block" aria-labelledby="h-ask" hidden>
+      <h2 id="h-ask">Help us make Dues better</h2>
+      <p>Tell us what you need, what’s missing, or leave a short review. It takes a minute, and you don’t have to give your name.</p>
+      <button class="btn quiet" type="button" data-open-feedback>Give feedback</button>
     </section>
 
     <details class="block fold" id="settings">
@@ -95,7 +110,7 @@
   </main>
 
   <footer class="wrap colophon">
-    <p>Your invoices are kept only in this browser, on this device. Nothing is sent anywhere.</p>
+    <p id="privacy-line">Your invoices are kept only in this browser, on this device. Nothing is sent anywhere.</p>
     <p>Dues works out dates and estimates interest, and drafts letters you can send in your own name. It is not legal advice. The interest uses one Bank Rate for the whole period, so treat it as an estimate and check before you take legal action.</p>
   </footer>
 
@@ -163,8 +178,80 @@
     </div>
   </dialog>
 
+  <dialog id="dlg-feedback" aria-labelledby="dlg-feedback-title">
+    <form id="feedback-form" method="dialog" class="sheet">
+      <h2 id="dlg-feedback-title">Tell us what you need</h2>
+      <p class="hint">Everything here is optional. Please don’t include buyer names or invoice details.</p>
+
+      <fieldset>
+        <legend>How useful is Dues for you?</legend>
+        <div class="tabs scale" role="radiogroup" aria-label="Usefulness from 1 to 5">
+          <label><input type="radio" name="rating" value="1" /><span>1</span></label>
+          <label><input type="radio" name="rating" value="2" /><span>2</span></label>
+          <label><input type="radio" name="rating" value="3" /><span>3</span></label>
+          <label><input type="radio" name="rating" value="4" /><span>4</span></label>
+          <label><input type="radio" name="rating" value="5" /><span>5</span></label>
+        </div>
+        <p class="hint scale-hint"><span>Not useful</span><span>Very useful</span></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>What would make it more useful?</legend>
+        <div class="checks">
+          <label class="check"><input type="checkbox" name="needs" value="Automatic reminders" /> Send reminders automatically</label>
+          <label class="check"><input type="checkbox" name="needs" value="Hindi or my language" /> Hindi or my own language</label>
+          <label class="check"><input type="checkbox" name="needs" value="Import from Tally or Zoho" /> Bring invoices in from Tally or Zoho</label>
+          <label class="check"><input type="checkbox" name="needs" value="Case file for MSME dispute portal" /> A ready case file for the MSME dispute portal</label>
+          <label class="check"><input type="checkbox" name="needs" value="Report for my CA" /> A monthly report for my CA</label>
+          <label class="check"><input type="checkbox" name="needs" value="Use on many devices" /> Use it on my phone and computer together</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Would you pay ₹299 a month for automatic reminders?</legend>
+        <div class="tabs" role="radiogroup" aria-label="Would you pay">
+          <label><input type="radio" name="pay" value="Yes" /><span>Yes</span></label>
+          <label><input type="radio" name="pay" value="Maybe" /><span>Maybe</span></label>
+          <label><input type="radio" name="pay" value="No" /><span>No</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>About you</legend>
+        <label>What does your business do?
+          <select name="business">
+            <option value="">Choose…</option>
+            <option value="Manufacturing">Make things (manufacturing)</option>
+            <option value="Services">Provide a service</option>
+            <option value="Trading">Buy and sell (trading)</option>
+            <option value="Other">Other</option>
+          </select>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Anything else you need?</legend>
+        <textarea name="message" rows="3" maxlength="1500" placeholder="A feature you want, something confusing, a problem you face with late payments…"></textarea>
+      </fieldset>
+
+      <fieldset>
+        <legend>Leave a short review</legend>
+        <textarea name="review" rows="2" maxlength="400" placeholder="What did you like or not like?"></textarea>
+        <label class="check"><input type="checkbox" name="publish" value="Yes" /> You can show my review on this site</label>
+        <label>First name and city (shown with your review)<input name="name" maxlength="60" placeholder="Ramesh, Ludhiana" /></label>
+      </fieldset>
+
+      <p class="form-error" id="feedback-error" role="alert"></p>
+      <div class="sheet-actions">
+        <button class="link" type="button" id="btn-cancel-feedback">Cancel</button>
+        <button class="btn" type="submit" id="btn-send-feedback">Send</button>
+      </div>
+    </form>
+  </dialog>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <script src="config.js"></script>
   <script src="calc.js"></script>
   <script src="app.js"></script>
 </body>

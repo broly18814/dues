@@ -316,7 +316,7 @@
     const err = validate(inv);
     if (err) { $('#invoice-error').textContent = err; return; }
     const i = state.invoices.findIndex((x) => x.id === inv.id);
-    if (i >= 0) state.invoices[i] = inv; else state.invoices.push(inv);
+    if (i >= 0) state.invoices[i] = inv; else { state.invoices.push(inv); track('invoice-added'); }
     save();
     dlgInv.close();
     render();
@@ -378,6 +378,7 @@
     dlgRem.querySelector(`input[name="tone"][value="${tone}"]`).checked = true;
     updateRemind();
     dlgRem.showModal();
+    track('reminder-opened');
   }
 
   function message(tone, inv, a) {
@@ -440,11 +441,14 @@ Please clear the dues within 7 days of this message. If we do not receive paymen
   dlgRem.addEventListener('change', (e) => { if (e.target.name === 'tone') updateRemind(); });
   $('#remind-text').addEventListener('input', syncLinks);
   $('#btn-close-remind').addEventListener('click', () => dlgRem.close());
+  $('#btn-whatsapp').addEventListener('click', () => track('reminder-whatsapp'));
+  $('#btn-email').addEventListener('click', () => track('reminder-email'));
   $('#btn-copy').addEventListener('click', async () => {
     const text = $('#remind-text').value;
     try {
       await navigator.clipboard.writeText(text);
       toast('Copied');
+      track('reminder-copied');
     } catch (e) {
       $('#remind-text').select();
       toast('Selected. Press Ctrl+C (or Cmd+C) to copy.');
@@ -461,6 +465,7 @@ Please clear the dues within 7 days of this message. If we do not receive paymen
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    track('backup-saved');
   });
 
   $('#file-import').addEventListener('change', async (e) => {
@@ -496,9 +501,116 @@ Please clear the dues within 7 days of this message. If we do not receive paymen
     ].map((x) => Object.assign({ id: uid(), buyerPhone: '', buyerEmail: '', acceptanceDate: '' }, x));
     state.invoices.push(...sample);
     save(); render(); toast('Sample invoices added');
+    track('sample-added');
   });
+
+  // ---------- online extras: visitor counter, feedback, reviews ----------
+  // All switched off unless filled in config.js. Invoice data is never sent.
+  const CFG = window.DUES_CONFIG || {};
+  const FB = CFG.feedback || {};
+  const counterOn = !!CFG.goatcounterCode;
+  const feedbackOn = !!(FB.formId && FB.fields && FB.fields.rating);
+
+  function track(name) {
+    if (!counterOn) return;
+    try {
+      if (window.goatcounter && typeof window.goatcounter.count === 'function') {
+        window.goatcounter.count({ path: name, title: name, event: true });
+      }
+    } catch (e) { /* counting must never break the app */ }
+  }
+
+  if (counterOn) {
+    const sc = document.createElement('script');
+    sc.async = true;
+    sc.src = 'https://gc.zgo.at/count.js';
+    sc.setAttribute('data-goatcounter', `https://${encodeURIComponent(CFG.goatcounterCode)}.goatcounter.com/count`);
+    document.head.appendChild(sc);
+  }
+
+  if (counterOn || feedbackOn) {
+    $('#privacy-line').textContent =
+      'Your invoices are kept only in this browser, on this device, and are never sent anywhere. ' +
+      (counterOn ? 'We count visits and button clicks without cookies and without any invoice details, to see what helps. ' : '') +
+      (feedbackOn ? 'Feedback is sent only when you press Send.' : '');
+  }
+
+  const dlgFb = $('#dlg-feedback');
+  const fbForm = $('#feedback-form');
+  if (feedbackOn) {
+    $('#btn-feedback').hidden = false;
+    $('#ask-block').hidden = false;
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-open-feedback]') || !feedbackOn) return;
+    fbForm.reset();
+    $('#feedback-error').textContent = '';
+    dlgFb.showModal();
+    track('feedback-opened');
+  });
+  $('#btn-cancel-feedback').addEventListener('click', () => dlgFb.close());
+
+  fbForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = fbForm;
+    const val = (name) => { const el = f.querySelector(`input[name="${name}"]:checked`); return el ? el.value : ''; };
+    const needs = [...f.querySelectorAll('input[name="needs"]:checked')].map((x) => x.value);
+    const data = {
+      rating: val('rating'),
+      pay: val('pay'),
+      business: f.business.value,
+      message: f.message.value.trim(),
+      review: f.review.value.trim(),
+      publish: f.publish.checked ? 'Yes' : 'No',
+      name: f.name.value.trim(),
+    };
+    if (!data.rating && !needs.length && !data.pay && !data.business && !data.message && !data.review) {
+      $('#feedback-error').textContent = 'Please answer at least one question.';
+      return;
+    }
+    if (f.publish.checked && !data.review) {
+      $('#feedback-error').textContent = 'Write a review first, or untick “show my review”.';
+      return;
+    }
+    const body = new URLSearchParams();
+    for (const [k, v] of Object.entries(data)) {
+      if (v && FB.fields[k]) body.append(FB.fields[k], v);
+    }
+    if (FB.fields.needs) needs.forEach((n) => body.append(FB.fields.needs, n));
+    const btn = $('#btn-send-feedback');
+    btn.disabled = true;
+    try {
+      await fetch(`https://docs.google.com/forms/d/e/${encodeURIComponent(FB.formId)}/formResponse`, {
+        method: 'POST', mode: 'no-cors', body,
+      });
+      dlgFb.close();
+      toast('Thank you. We read every message.');
+      track('feedback-sent');
+    } catch (err) {
+      $('#feedback-error').textContent = 'Could not send. Check your internet connection and try again.';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  async function loadReviews() {
+    try {
+      const r = await fetch('reviews.json', { cache: 'no-cache' });
+      if (!r.ok) return;
+      const list = await r.json();
+      if (!Array.isArray(list) || !list.length) return;
+      $('#reviews').innerHTML = list.map((x) => `
+        <blockquote class="review">
+          <p>${esc(x.text)}</p>
+          <footer>${esc(x.name || 'A Dues user')}${x.rating ? ` · rated ${esc(x.rating)} out of 5` : ''}</footer>
+        </blockquote>`).join('');
+      $('#reviews-block').hidden = false;
+    } catch (e) { /* no reviews file or offline: just hide the section */ }
+  }
 
   // ---------- start ----------
   fillProfileForm();
   render();
+  loadReviews();
 })();
