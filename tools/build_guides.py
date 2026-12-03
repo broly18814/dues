@@ -9,8 +9,8 @@ import os
 from html import escape
 
 SITE = "https://broly18814.github.io/dues"
-UPDATED = "2 December 2026"
-UPDATED_ISO = "2026-12-02"
+UPDATED = "3 December 2026"
+UPDATED_ISO = "2026-12-03"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 GUIDES = [
@@ -361,139 +361,180 @@ PAGES.append(dict(
 
 
 # ---------------------------------------------------------------- template
-def head(title, description, canonical, jsonld):
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from guides_hi import PAGES_HI, CTA_HI, HUB_HI, UI_HI, NAMES_HI, UPDATED_HI  # noqa: E402
+
+UI_EN = dict(
+    lang="en", strap="Khata for money owed to you", guides="Guides", open="Open the free khata",
+    more="More guides",
+    foot="Dues is a free tool for micro and small businesses. Guides are general information, not legal or tax advice. Last updated {u}.",
+    updated="Updated {u}", faq="Questions people ask", sources="Sources",
+    disclaimer="General information, not legal or tax advice. Check the law and speak to a professional before acting.",
+    switch="हिंदी में पढ़ें", crumbs_home="Dues",
+)
+LANGS = {
+    "en": dict(ui=UI_EN, pages=PAGES, cta=CTA, up="../", dir="", names=dict(GUIDES), updated=UPDATED,
+               hub=dict(title="Guides on late payments for micro and small businesses | Dues",
+                        description="Plain-English guides for Indian micro and small businesses: the 45-day rule, late-payment interest, Section 43B(h), reminder letters and the MSME ODR portal.",
+                        h1="Guides on getting paid on time",
+                        lead="Short, plain-English guides for Indian micro and small businesses whose buyers pay late.")),
+    "hi": dict(ui=UI_HI, pages=PAGES_HI, cta=CTA_HI, up="../../", dir="hi/", names=NAMES_HI, updated=UPDATED_HI, hub=HUB_HI),
+}
+
+
+def url(lang, path):
+    return f"{SITE}/{LANGS[lang]['dir']}{path}"
+
+
+def head(lang, title, description, path, jsonld):
+    L = LANGS[lang]
+    up = L["up"]
+    canonical = url(lang, path)
     return f"""<!doctype html>
-<html lang="en">
+<html lang="{lang}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{escape(title)}</title>
   <meta name="description" content="{escape(description)}" />
   <link rel="canonical" href="{canonical}" />
+  <link rel="alternate" hreflang="en" href="{url('en', path)}" />
+  <link rel="alternate" hreflang="hi" href="{url('hi', path)}" />
+  <link rel="alternate" hreflang="x-default" href="{url('en', path)}" />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="{escape(title)}" />
   <meta property="og:description" content="{escape(description)}" />
   <meta property="og:url" content="{canonical}" />
-  <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="{up}styles.css" />
   <script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>
 </head>
 <body>
   <header class="masthead">
     <div class="wrap masthead-inner">
       <div>
-        <p class="wordmark"><a href="../">Dues</a></p>
-        <p class="strap">Khata for money owed to you</p>
+        <p class="wordmark"><a href="{up}">Dues</a></p>
+        <p class="strap">{escape(L['ui']['strap'])}</p>
       </div>
       <nav class="masthead-actions" aria-label="Main">
-        <a class="link" href="../guides/">Guides</a>
-        <a class="btn" href="../">Open the free khata</a>
+        <a class="link" href="../guides/">{escape(L['ui']['guides'])}</a>
+        <a class="btn" href="{up}">{escape(L['ui']['open'])}</a>
       </nav>
     </div>
   </header>
 """
 
 
-def footer(current_slug=None):
+def switch_link(lang, path):
+    other = "hi" if lang == "en" else "en"
+    href = ("../hi/" if lang == "en" else "../../") + path
+    return f'<a class="lang-switch" href="{href}" hreflang="{other}" lang="{other}">{escape(LANGS[lang]["ui"]["switch"])}</a>'
+
+
+def footer(lang, current_slug=None):
+    L = LANGS[lang]
     links = "\n".join(
-        f'<li><a href="../{s}/">{escape(name)}</a></li>' for s, name in GUIDES if s != current_slug
+        f'<li><a href="../{s}/">{escape(L["names"][s])}</a></li>' for s, _ in GUIDES if s != current_slug
     )
+    up = L["up"]
     return f"""
   <footer class="wrap colophon">
-    <nav aria-label="Guides"><p><b>More guides</b></p><ul class="guide-links">{links}</ul></nav>
-    <p>Dues is a free tool for micro and small businesses. Guides are general information, not legal or tax advice. Last updated {UPDATED}.</p>
+    <nav aria-label="Guides"><p><b>{escape(L['ui']['more'])}</b></p><ul class="guide-links">{links}</ul></nav>
+    <p>{escape(L['ui']['foot'].format(u=L['updated']))}</p>
   </footer>
-  <script src="../config.js"></script>
-  <script src="../guide.js"></script>
+  <script src="{up}config.js"></script>
+  <script src="{up}guide.js"></script>
 """
 
 
-def build_page(p):
-    canonical = f"{SITE}/{p['slug']}/"
+def build_page(lang, p):
+    L = LANGS[lang]
+    ui = L["ui"]
+    path = f"{p['slug']}/"
     faq_html = "".join(
         f"<details><summary>{escape(q)}</summary><p>{escape(a)}</p></details>" for q, a in p["faq"]
     )
     jsonld = [
-        {
-            "@context": "https://schema.org",
-            "@type": "Article",
-            "headline": p["h1"],
-            "description": p["description"],
-            "dateModified": UPDATED_ISO,
-            "mainEntityOfPage": canonical,
-            "publisher": {"@type": "Organization", "name": "Dues"},
-        },
-        {
-            "@context": "https://schema.org",
-            "@type": "FAQPage",
-            "mainEntity": [
-                {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
-                for q, a in p["faq"]
-            ],
-        },
+        {"@context": "https://schema.org", "@type": "Article", "headline": p["h1"], "description": p["description"],
+         "inLanguage": lang, "dateModified": UPDATED_ISO, "mainEntityOfPage": url(lang, path),
+         "publisher": {"@type": "Organization", "name": "Dues"}},
+        {"@context": "https://schema.org", "@type": "FAQPage", "inLanguage": lang,
+         "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in p["faq"]]},
     ]
-    html = head(p["title"], p["description"], canonical, jsonld)
+    html = head(lang, p["title"], p["description"], path, jsonld)
     html += f"""
   <main class="wrap page">
     <article class="article">
-      <p class="crumbs"><a href="../">Dues</a> › <a href="../guides/">Guides</a></p>
+      <p class="crumbs"><a href="{L['up']}">Dues</a> › <a href="../guides/">{escape(ui['guides'])}</a> · {switch_link(lang, path)}</p>
       <h1>{escape(p['h1'])}</h1>
-      <p class="updated">Updated {UPDATED}</p>
+      <p class="updated">{escape(ui['updated'].format(u=L['updated']))}</p>
       {p['body']}
-      {CTA}
-      <section class="faq"><h2>Questions people ask</h2>{faq_html}</section>
-      <section class="sources"><h2>Sources</h2><ul>{p['sources']}</ul>
-        <p class="note-small">General information, not legal or tax advice. Check the law and speak to a professional before acting.</p></section>
+      {L['cta']}
+      <section class="faq"><h2>{escape(ui['faq'])}</h2>{faq_html}</section>
+      <section class="sources"><h2>{escape(ui['sources'])}</h2><ul>{p['sources']}</ul>
+        <p class="note-small">{escape(ui['disclaimer'])}</p></section>
     </article>
   </main>
 """
-    html += footer(p["slug"])
+    html += footer(lang, p["slug"])
     if p.get("calculator"):
-        html += '  <script src="../calc.js"></script>\n  <script src="../guide-calc.js"></script>\n'
+        html += f'  <script src="{L["up"]}calc.js"></script>\n  <script src="{L["up"]}guide-calc.js"></script>\n'
     html += "</body>\n</html>\n"
-    out_dir = os.path.join(ROOT, p["slug"])
+    out_dir = os.path.join(ROOT, L["dir"], p["slug"])
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
         f.write(html)
 
 
-def build_hub():
-    canonical = f"{SITE}/guides/"
+def build_hub(lang):
+    L = LANGS[lang]
+    hub = L["hub"]
+    path = "guides/"
     items = "".join(
         f'<li><a href="../{p["slug"]}/"><b>{escape(p["h1"])}</b></a><br><span>{escape(p["description"])}</span></li>'
-        for p in PAGES
+        for p in L["pages"]
     )
-    jsonld = {"@context": "https://schema.org", "@type": "CollectionPage", "name": "Guides for small businesses on late payments", "url": canonical}
-    html = head("Guides on late payments for micro and small businesses | Dues",
-                "Plain-English guides for Indian micro and small businesses: the 45-day rule, late-payment interest, Section 43B(h), reminder letters and the MSME ODR portal.",
-                canonical, jsonld)
+    jsonld = {"@context": "https://schema.org", "@type": "CollectionPage", "name": hub["h1"], "inLanguage": lang, "url": url(lang, path)}
+    html = head(lang, hub["title"], hub["description"], path, jsonld)
     html += f"""
   <main class="wrap page">
     <article class="article">
-      <p class="crumbs"><a href="../">Dues</a> › Guides</p>
-      <h1>Guides on getting paid on time</h1>
-      <p class="lead">Short, plain-English guides for Indian micro and small businesses whose buyers pay late.</p>
+      <p class="crumbs"><a href="{L['up']}">Dues</a> › {escape(L['ui']['guides'])} · {switch_link(lang, path)}</p>
+      <h1>{escape(hub['h1'])}</h1>
+      <p class="lead">{escape(hub['lead'])}</p>
       <ul class="hub">{items}</ul>
-      {CTA}
+      {L['cta']}
     </article>
   </main>
 """
-    html += footer()
+    html += footer(lang)
     html += "</body>\n</html>\n"
-    os.makedirs(os.path.join(ROOT, "guides"), exist_ok=True)
-    with open(os.path.join(ROOT, "guides", "index.html"), "w", encoding="utf-8") as f:
+    out_dir = os.path.join(ROOT, L["dir"], "guides")
+    os.makedirs(out_dir, exist_ok=True)
+    with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
         f.write(html)
 
 
 def build_sitemap():
-    urls = [f"{SITE}/", f"{SITE}/guides/"] + [f"{SITE}/{p['slug']}/" for p in PAGES]
-    body = "".join(f"  <url><loc>{u}</loc><lastmod>{UPDATED_ISO}</lastmod></url>\n" for u in urls)
+    paths = ["guides/"] + [f"{p['slug']}/" for p in PAGES]
+    rows = [f"  <url><loc>{SITE}/</loc><lastmod>{UPDATED_ISO}</lastmod></url>\n"]
+    for path in paths:
+        for lang in ("en", "hi"):
+            alts = "".join(
+                f'<xhtml:link rel="alternate" hreflang="{l}" href="{url(l, path)}"/>' for l in ("en", "hi")
+            )
+            rows.append(f"  <url><loc>{url(lang, path)}</loc><lastmod>{UPDATED_ISO}</lastmod>{alts}</url>\n")
     with open(os.path.join(ROOT, "sitemap.xml"), "w", encoding="utf-8") as f:
-        f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + body + "</urlset>\n")
+        f.write('<?xml version="1.0" encoding="UTF-8"?>\n'
+                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
+                + "".join(rows) + "</urlset>\n")
 
 
 if __name__ == "__main__":
-    for p in PAGES:
-        build_page(p)
-    build_hub()
+    assert [p["slug"] for p in PAGES] == [p["slug"] for p in PAGES_HI], "Hindi and English pages must match"
+    for lang in ("en", "hi"):
+        for p in LANGS[lang]["pages"]:
+            build_page(lang, p)
+        build_hub(lang)
     build_sitemap()
-    print(f"Built {len(PAGES)} guides, hub and sitemap.")
+    print(f"Built {len(PAGES)} guides + hub in English and Hindi, and the sitemap.")

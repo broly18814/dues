@@ -281,3 +281,5 @@ pre.letter { white-space: pre-wrap; font-family: var(--sans); font-size: 0.93rem
 .guide-links { padding-left: 18px; columns: 2; }
 @media (max-width: 720px) { .guide-links { columns: 1; } }
 .colophon .guide-links a { color: var(--pen); }
+.lang-switch { font-weight: 600; }
+:lang(hi) body, html[lang="hi"] body { line-height: 1.7; }
