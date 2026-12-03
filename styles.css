@@ -283,3 +283,5 @@ pre.letter { white-space: pre-wrap; font-family: var(--sans); font-size: 0.93rem
 .colophon .guide-links a { color: var(--pen); }
 .lang-switch { font-weight: 600; }
 :lang(hi) body, html[lang="hi"] body { line-height: 1.7; }
+.lang-tabs { margin-top: -4px; }
+textarea:lang(hi) { line-height: 1.7; }

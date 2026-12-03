@@ -376,12 +376,61 @@
     const a = C.analyseInvoice(inv, state.settings.bankRate, todayISO());
     const tone = a.status === 'overdue' ? (a.daysOverdue > 30 ? 'final' : 'firm') : 'friendly';
     dlgRem.querySelector(`input[name="tone"][value="${tone}"]`).checked = true;
+    const rl = state.settings.reminderLang === 'hi' ? 'hi' : 'en';
+    dlgRem.querySelector(`input[name="rlang"][value="${rl}"]`).checked = true;
     updateRemind();
     dlgRem.showModal();
     track('reminder-opened');
   }
 
-  function message(tone, inv, a) {
+  function fmtDateHi(iso) {
+    const t = C.parseISO(iso);
+    if (t === null) return '—';
+    return new Date(t).toLocaleDateString('hi-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  }
+
+  function messageHi(tone, inv, a) {
+    const p = state.profile;
+    const seller = p.name || '[आपके कारोबार का नाम]';
+    const sizeWord = p.size === 'small' ? 'लघु' : 'सूक्ष्म';
+    const udyamLine = p.udyam ? `\nउद्यम पंजीकरण संख्या: ${p.udyam}` : '';
+    const phoneLine = p.phone ? `\nफ़ोन: ${p.phone}` : '';
+    const invRef = `बिल संख्या ${inv.invoiceNo}${inv.invoiceDate ? ', दिनांक ' + fmtDateHi(inv.invoiceDate) + ',' : ''}`;
+    const isOverdue = a.status === 'overdue';
+    const due = fmtDateHi(a.dueDate);
+    const sign = `\n\nसादर,\n${seller}${udyamLine}${phoneLine}`;
+
+    if (tone === 'friendly') {
+      return `आदरणीय ${inv.buyer},
+
+${seller} की ओर से नमस्कार। यह एक विनम्र याद दिलाना है कि ${invRef} के ${money2(a.outstanding)} का भुगतान ${due} तक ${isOverdue ? 'होना था' : 'होना है'}।
+
+कृपया भुगतान की व्यवस्था करें। यदि भुगतान हो चुका है, तो कृपया उसका विवरण भेज दें और इस संदेश को अनदेखा करें।
+
+आपके सहयोग के लिए धन्यवाद।${sign}`;
+    }
+
+    if (tone === 'firm') {
+      return `आदरणीय ${inv.buyer},
+
+यह ${invRef} के ${money2(a.outstanding)} के भुगतान के बारे में है, जो ${due} तक होना था${isOverdue ? ` और अब ${a.daysOverdue} दिन लेट है` : ''}।
+
+हम उद्यम पर पंजीकृत एक ${sizeWord} उद्यम हैं। सूक्ष्म, लघु और मध्यम उद्यम विकास अधिनियम, 2006 की धारा 15 और 16 के अनुसार, सूक्ष्म और लघु उद्यमों को भुगतान तय अवधि (45 दिन से अधिक नहीं) के भीतर करना होता है, और देर से भुगतान पर RBI द्वारा घोषित बैंक दर के तीन गुना दर से चक्रवृद्धि ब्याज लगता है। सूक्ष्म और लघु उद्यमों को देर से भुगतान का असर खरीदार की उस वर्ष की इनकम टैक्स छूट पर भी पड़ सकता है (धारा 43B(h))।
+
+हम आपके साथ काम करने को महत्व देते हैं और अनुरोध करते हैं कि 7 दिनों के भीतर बकाया राशि का भुगतान कर दें।${sign}`;
+    }
+
+    return `आदरणीय ${inv.buyer},
+
+पहले भेजे गए रिमाइंडर के बावजूद, ${invRef} के ${money2(a.outstanding)} का भुगतान, जो ${due} तक होना था, अभी भी बाकी है${isOverdue ? ` (${a.daysOverdue} दिन लेट)` : ''}।
+
+MSMED अधिनियम, 2006 की धारा 16 के अनुसार, इस देरी पर लगभग ${money2(a.interest)} का ब्याज (${fmtDateHi(todayISO())} तक की गणना) देय है, जिससे कुल राशि ${money2(a.claimTotal)} हो जाती है।
+
+कृपया इस संदेश के 7 दिनों के भीतर बकाया चुका दें। भुगतान न मिलने पर हमें MSMED अधिनियम के प्रावधान के अनुसार MSME ऑनलाइन विवाद समाधान पोर्टल (odr.msme.gov.in) पर मामला दर्ज करना पड़ सकता है।${sign}`;
+  }
+
+  function message(tone, inv, a, lang) {
+    if (lang === 'hi') return messageHi(tone, inv, a);
     const p = state.profile;
     const seller = p.name || '[Your business name]';
     const sizeWord = p.size === 'small' ? 'small' : 'micro';
@@ -423,10 +472,18 @@ Please clear the dues within 7 days of this message. If we do not receive paymen
   function updateRemind() {
     if (!remindInv) return;
     const tone = dlgRem.querySelector('input[name="tone"]:checked').value;
+    const lang = currentRemindLang();
     const a = C.analyseInvoice(remindInv, state.settings.bankRate, todayISO());
     $('#tone-hint').textContent = TONE_HINT[tone];
-    $('#remind-text').value = message(tone, remindInv, a);
+    const box = $('#remind-text');
+    box.lang = lang;
+    box.value = message(tone, remindInv, a, lang);
     syncLinks();
+  }
+
+  function currentRemindLang() {
+    const el = dlgRem.querySelector('input[name="rlang"]:checked');
+    return el && el.value === 'hi' ? 'hi' : 'en';
   }
 
   function syncLinks() {
@@ -434,11 +491,20 @@ Please clear the dues within 7 days of this message. If we do not receive paymen
     const digits = (remindInv.buyerPhone || '').replace(/\D/g, '');
     const phone = digits.length === 10 ? '91' + digits : digits;
     $('#btn-whatsapp').href = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
-    const subject = `Payment reminder: invoice ${remindInv.invoiceNo}`;
+    const subject = currentRemindLang() === 'hi'
+      ? `भुगतान रिमाइंडर: बिल ${remindInv.invoiceNo}`
+      : `Payment reminder: invoice ${remindInv.invoiceNo}`;
     $('#btn-email').href = `mailto:${encodeURIComponent(remindInv.buyerEmail || '')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
   }
 
-  dlgRem.addEventListener('change', (e) => { if (e.target.name === 'tone') updateRemind(); });
+  dlgRem.addEventListener('change', (e) => {
+    if (e.target.name === 'rlang') {
+      state.settings.reminderLang = e.target.value;
+      save();
+      track(e.target.value === 'hi' ? 'reminder-hindi' : 'reminder-english');
+    }
+    if (e.target.name === 'tone' || e.target.name === 'rlang') updateRemind();
+  });
   $('#remind-text').addEventListener('input', syncLinks);
   $('#btn-close-remind').addEventListener('click', () => dlgRem.close());
   $('#btn-whatsapp').addEventListener('click', () => track('reminder-whatsapp'));

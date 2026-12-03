@@ -231,7 +231,7 @@ PAGES.append(dict(
     body="""
 <p class="lead">Most late payments get sorted with a clear, polite reminder. Here are three formats you can copy, from gentle to firm. Replace the words in [brackets].</p>
 
-<p class="note-small">Want these filled in automatically with the right dates and interest? The free <a href="../">Dues khata</a> writes them for each invoice and opens them in WhatsApp.</p>
+<p class="note-small">Want these filled in automatically with the right dates and interest? The free <a href="../">Dues khata</a> writes them for each invoice, in English or Hindi, and opens them in WhatsApp.</p>
 
 <h2>1. Polite reminder (before or just after the due date)</h2>
 <pre class="letter">Dear [Buyer name],
