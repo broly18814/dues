@@ -278,7 +278,7 @@
   // ---------- invoice dialog ----------
   const dlgInv = $('#dlg-invoice');
   const invForm = $('#invoice-form');
-  const FIELDS = ['id', 'buyer', 'buyerPhone', 'buyerEmail', 'invoiceNo', 'invoiceDate', 'amount', 'deliveryDate', 'acceptanceDate', 'agreedDays', 'paidAmount', 'paidDate'];
+  const FIELDS = ['id', 'buyer', 'buyerEmail', 'invoiceNo', 'invoiceDate', 'amount', 'deliveryDate', 'acceptanceDate', 'agreedDays', 'paidAmount', 'paidDate'];
 
   function openInvoice(inv) {
     invForm.reset();
@@ -301,7 +301,6 @@
     const inv = {
       id: f.id.value || uid(),
       buyer: f.buyer.value.trim(),
-      buyerPhone: f.buyerPhone.value.trim(),
       buyerEmail: f.buyerEmail.value.trim(),
       invoiceNo: f.invoiceNo.value.trim(),
       invoiceDate: f.invoiceDate.value,
@@ -488,9 +487,6 @@ Please clear the dues within 7 days of this message. If we do not receive paymen
 
   function syncLinks() {
     const text = $('#remind-text').value;
-    const digits = (remindInv.buyerPhone || '').replace(/\D/g, '');
-    const phone = digits.length === 10 ? '91' + digits : digits;
-    $('#btn-whatsapp').href = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
     const subject = currentRemindLang() === 'hi'
       ? `भुगतान रिमाइंडर: बिल ${remindInv.invoiceNo}`
       : `Payment reminder: invoice ${remindInv.invoiceNo}`;
@@ -507,7 +503,6 @@ Please clear the dues within 7 days of this message. If we do not receive paymen
   });
   $('#remind-text').addEventListener('input', syncLinks);
   $('#btn-close-remind').addEventListener('click', () => dlgRem.close());
-  $('#btn-whatsapp').addEventListener('click', () => track('reminder-whatsapp'));
   $('#btn-email').addEventListener('click', () => track('reminder-email'));
   $('#btn-copy').addEventListener('click', async () => {
     const text = $('#remind-text').value;
@@ -564,7 +559,7 @@ Please clear the dues within 7 days of this message. If we do not receive paymen
       { buyer: 'Prakash Auto Components (sample)', invoiceNo: 'S-109', invoiceDate: d(-40), amount: 92000, deliveryDate: d(-38), hasAgreement: true, agreedDays: 45, paidAmount: 0, paidDate: '' },
       { buyer: 'Metro Builders (sample)', invoiceNo: 'S-112', invoiceDate: d(-35), amount: 64000, deliveryDate: d(-33), hasAgreement: false, agreedDays: '', paidAmount: 20000, paidDate: d(-10) },
       { buyer: 'Green Leaf Foods (sample)', invoiceNo: 'S-118', invoiceDate: d(-5), amount: 41000, deliveryDate: d(-5), hasAgreement: true, agreedDays: 30, paidAmount: 0, paidDate: '' },
-    ].map((x) => Object.assign({ id: uid(), buyerPhone: '', buyerEmail: '', acceptanceDate: '' }, x));
+    ].map((x) => Object.assign({ id: uid(), buyerEmail: '', acceptanceDate: '' }, x));
     state.invoices.push(...sample);
     save(); render(); toast('Sample invoices added');
     track('sample-added');

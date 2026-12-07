@@ -28,7 +28,7 @@ SOURCES_ODR = '<li>MSME Online Dispute Resolution portal — <a href="https://od
 CTA = """
 <aside class="cta">
   <h2>Keep track of every late invoice, free</h2>
-  <p>Dues is a free khata for money owed to you. Write down unpaid invoices and it shows each legal due date, the interest building up, and a polite reminder you can send on WhatsApp. Your data stays on your own phone or computer.</p>
+  <p>Dues is a free khata for money owed to you. Write down unpaid invoices and it shows each legal due date, the interest building up, and a polite reminder you can email or copy. Your data stays on your own phone or computer.</p>
   <p><a class="btn" href="../">Open Dues</a></p>
 </aside>
 """
@@ -217,11 +217,11 @@ PAGES.append(dict(
 PAGES.append(dict(
     slug="payment-reminder-letter-format",
     title="Payment reminder letter format for MSMEs (English and Hindi)",
-    description="Free payment reminder formats for micro and small businesses: polite, firm and last reminder, in English and Hindi, for WhatsApp or email.",
+    description="Free payment reminder formats for micro and small businesses: polite, firm and last reminder, in English and Hindi, ready to email or print.",
     h1="Payment reminder letter formats for small businesses",
     faq=[
-        ("Should I send reminders on WhatsApp or email?",
-         "Both work. WhatsApp gets read faster; email gives you a cleaner record. Many owners send on WhatsApp and also email the same text."),
+        ("Should I send reminders by email or as a letter?",
+         "Email gives you a dated record of what you sent. Some owners also send the last reminder as a printed letter by registered post, which gives proof that it was delivered."),
         ("Is a reminder the same as a legal notice?",
          "No. These are business reminders sent in your own name. A legal notice is usually drafted and sent by an advocate."),
         ("When should I mention interest?",
@@ -231,7 +231,7 @@ PAGES.append(dict(
     body="""
 <p class="lead">Most late payments get sorted with a clear, polite reminder. Here are three formats you can copy, from gentle to firm. Replace the words in [brackets].</p>
 
-<p class="note-small">Want these filled in automatically with the right dates and interest? The free <a href="../">Dues khata</a> writes them for each invoice, in English or Hindi, and opens them in WhatsApp.</p>
+<p class="note-small">Want these filled in automatically with the right dates and interest? The free <a href="../">Dues khata</a> writes them for each invoice, in English or Hindi, ready to email or copy.</p>
 
 <h2>1. Polite reminder (before or just after the due date)</h2>
 <pre class="letter">Dear [Buyer name],

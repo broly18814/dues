@@ -4,7 +4,7 @@ A free web tool for Indian micro and small businesses:
 - add unpaid invoices
 - see the legal due date (MSMED Act, Section 15) and estimated interest (Section 16: compound, monthly rests, 3 × RBI Bank Rate)
 - see who owes you the most
-- create Friendly / Firm / Final reminder messages and open them in WhatsApp or email
+- create Friendly / Firm / Final reminder messages and open them in email or copy the text
 
 All data stays in the user's own browser (localStorage). Nothing is uploaded. There is no server and no login.
 
