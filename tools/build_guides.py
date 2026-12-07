@@ -19,6 +19,7 @@ GUIDES = [
     ("section-43b-h-msme-payments", "Section 43B(h) and late payments"),
     ("payment-reminder-letter-format", "Payment reminder letter formats"),
     ("msme-odr-portal-delayed-payment", "Filing on the MSME ODR portal"),
+    ("msme-rules-for-traders", "MSME rules for traders"),
 ]
 
 SOURCES_ACT = '<li>Micro, Small and Medium Enterprises Development Act, 2006 — <a href="https://www.indiacode.nic.in/handle/123456789/2013" rel="noopener">India Code</a></li>'
@@ -62,7 +63,7 @@ PAGES.append(dict(
 </div>
 
 <h2>Who the rule protects</h2>
-<p>The rule is in Sections 15 to 24 of the Micro, Small and Medium Enterprises Development Act, 2006 (the MSMED Act). It protects <b>micro and small enterprises</b> that are registered on Udyam and that make goods or provide services. Medium enterprises and traders are generally not covered by these sections.</p>
+<p>The rule is in Sections 15 to 24 of the Micro, Small and Medium Enterprises Development Act, 2006 (the MSMED Act). It protects <b>micro and small enterprises</b> that are registered on Udyam and that make goods or provide services. Medium enterprises and traders are generally not covered by these sections. If you are a trader, see <a href="../msme-rules-for-traders/">what applies to traders</a>.</p>
 <p>The rule applies to whoever buys from you: private companies, partnership firms, large corporates, and government buyers.</p>
 
 <h2>How to count the days</h2>
@@ -328,7 +329,7 @@ PAGES.append(dict(
 <h2>Who can file</h2>
 <ul>
   <li>Micro and small enterprises <b>registered on Udyam</b>.</li>
-  <li>Manufacturers and service providers. <b>Traders</b> (retail and wholesale) are generally not eligible to file delayed-payment cases.</li>
+  <li>Manufacturers and service providers. <b>Traders</b> (retail and wholesale) are generally not eligible to file delayed-payment cases. See <a href="../msme-rules-for-traders/">rules for traders</a>.</li>
   <li>The supply should have happened while you were registered as a micro or small enterprise.</li>
 </ul>
 
@@ -360,6 +361,88 @@ PAGES.append(dict(
 """))
 
 
+# ---------------------------------------------------------------- 6
+SOURCES_TRADERS = (
+    '<li>Ministry of MSME, Office Memorandum No. 5/2(2)/2021-E/P &amp; G/Policy, 2 July 2021, “Addition of Retail and Wholesale Trade” — <a href="https://udyamregistration.gov.in/docs/OM_regarding_inclusion_of_Traders02072021.pdf" rel="noopener">udyamregistration.gov.in</a></li>'
+    '<li>Ministry of MSME, Office Memorandum No. 16/17/2020-P&amp;G/Policy, 9 August 2021, “Inclusion of urban street vendors in MSME category” — <a href="https://udyamregistration.gov.in/docs/OM_Urban_street_vendors_09082021.pdf" rel="noopener">udyamregistration.gov.in</a></li>'
+    '<li>RBI circular FIDD.MSME &amp; NFS.BC.No.13/06.02.31/2021-22, 7 July 2021, “Addition of Retail and Wholesale Trade” — <a href="https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12126&amp;Mode=0" rel="noopener">rbi.org.in</a></li>'
+    '<li>Micro, Small and Medium Enterprises Development (Amendment) Bill, 2026, as introduced — <a href="https://prsindia.org/billtrack/the-micro-small-and-medium-enterprises-development-amendment-bill-2026" rel="noopener">PRS Legislative Research</a></li>'
+)
+
+PAGES.append(dict(
+    slug="msme-rules-for-traders",
+    updated="7 December 2026", updated_iso="2026-12-07",
+    title="Are traders covered by the MSME 45-day payment rule? (2026)",
+    description="Traders can register on Udyam, but the government limits their MSME benefits to priority sector lending. What that means for late payments, and what traders can still do.",
+    h1="MSME late-payment rules for traders: what applies and what doesn't",
+    faq=[
+        ("Can a trader register on Udyam?",
+         "Yes. Since 2 July 2021, retail and wholesale traders (NIC codes 45, 46 and 47) can register on the Udyam portal. Street vendors can register as retail traders too."),
+        ("If I am registered on Udyam, why doesn't the 45-day rule help me?",
+         "Because the Ministry of MSME's order that let traders register also says their benefits are limited to priority sector lending. The 45-day rule, the late-payment interest and the dispute portal are not part of that."),
+        ("Can a trader file a case on the MSME ODR portal?",
+         "Generally no. Delayed-payment cases are meant for micro and small manufacturers and service providers. If you are not sure how your business is classified, ask a CA or lawyer before you file."),
+        ("I am a distributor or stockist. Am I a trader?",
+         "If you buy goods and sell them on without making anything or providing a service, you are usually a trader. What matters is the activity (NIC code) on your Udyam certificate."),
+        ("I make some products and also resell others. What then?",
+         "Money owed for goods you make or services you provide may be covered. Money owed for goods you only resold is usually not. Keep separate invoices for each, and ask your CA how your Udyam registration shows them."),
+        ("Will the 2026 amendment to the MSMED Act change this?",
+         "The amendment bill passed by Parliament in August 2026 does not, as introduced, change who is covered by the late-payment sections. Its parts start only when the government notifies them. We will update this page if that changes."),
+    ],
+    sources=SOURCES_TRADERS + SOURCES_ACT + SOURCES_ODR,
+    body="""
+<p class="lead">If you run a shop, a wholesale business or a distributorship, you can register on Udyam. But the late-payment rules that protect small factories and service businesses generally do not cover money owed to traders.</p>
+
+<div class="callout">
+  <p><b>The short answer.</b> Traders have been allowed to register on Udyam since <b>2 July 2021</b>. But the same government order says their MSME benefits are <b>limited to priority sector lending</b> (bank loans). So the 45-day rule, the interest at three times the RBI Bank Rate and the MSME ODR portal are <b>generally not available</b> for money owed to you for goods you only buy and resell.</p>
+</div>
+
+<h2>What the government order says</h2>
+<p>On 2 July 2021, the Ministry of MSME added retail and wholesale trade (NIC codes 45, 46 and 47) to Udyam registration. The order says “benefits to Retail and Wholesale trade MSMEs are to be restricted to Priority Sector Lending only.”</p>
+<p>The Reserve Bank of India repeated this to banks on 7 July 2021. On 9 August 2021, the Ministry let street vendors register as retail traders, with the same limit.</p>
+
+<h2>What this means for you</h2>
+<table class="simple">
+  <thead><tr><th>Benefit</th><th>Traders</th></tr></thead>
+  <tbody>
+    <tr><td>Udyam registration</td><td>Yes</td></tr>
+    <tr><td>Counted as MSME for priority sector bank loans</td><td>Yes</td></tr>
+    <tr><td>Buyer must pay within 45 days (Section 15)</td><td>Generally no</td></tr>
+    <tr><td>Interest at three times the Bank Rate on late payment (Section 16)</td><td>Generally no</td></tr>
+    <tr><td>Case on the MSME ODR portal or at the Facilitation Council (Section 18)</td><td>Generally no</td></tr>
+    <tr><td>Buyer loses tax deduction for paying late (Section 43B(h))</td><td>Generally understood not to apply. Ask your CA</td></tr>
+  </tbody>
+</table>
+<p class="note-small">“Generally” is used because the order speaks of benefits in general and does not list each section. If a large amount is at stake, ask a CA or lawyer about your own case.</p>
+
+<h2>How to check if you count as a trader</h2>
+<ol>
+  <li><b>Open your Udyam certificate</b> and look at the activities (NIC codes) listed.</li>
+  <li><b>Codes starting with 45, 46 or 47</b> are trade: motor vehicle trade, wholesale and retail.</li>
+  <li><b>If your certificate also lists manufacturing or a service</b>, money owed for that work may still be covered.</li>
+  <li><b>Code 45 also includes repair of motor vehicles.</b> If you run a repair workshop, ask a CA how your work is classified.</li>
+</ol>
+<p>If your certificate does not match what your business really does, you can update your Udyam details on the official portal.</p>
+
+<h2>What traders can still do about late payments</h2>
+<ol>
+  <li><b>Agree payment terms in writing before you supply.</b> Put the number of days on the order or invoice and get the buyer to accept it. A lawyer can tell you whether a late-fee clause would hold up.</li>
+  <li><b>Keep proof.</b> Keep invoices, delivery challans, e-way bills and signed receipts.</li>
+  <li><b>Remind early and politely.</b> Use the polite reminder in the <a href="../payment-reminder-letter-format/">reminder formats</a>. Do not quote the MSMED Act or ask for MSME interest if the law does not cover you.</li>
+  <li><b>Stop supplying on credit</b> to buyers who keep paying late.</li>
+  <li><b>Bounced cheques have their own law</b> with short deadlines. Talk to a lawyer quickly.</li>
+  <li><b>For large unpaid amounts</b>, ordinary civil recovery through a lawyer is still open to you.</li>
+</ol>
+
+<h2>Changes coming to the MSMED Act</h2>
+<p>Parliament passed the Micro, Small and Medium Enterprises Development (Amendment) Bill, 2026 in August 2026. It brings a new national registration platform, faster timelines for delayed-payment cases and new penalties. The bill as introduced does <b>not</b> change who is covered by the late-payment sections (15 to 24). Its parts start only on dates the government notifies.</p>
+
+<h2>Using Dues if you are a trader</h2>
+<p>Dues still works as a khata for money owed to you. You can write down unpaid bills, see who owes what, and draft a polite reminder. In your business details, choose <b>Buy and sell (trading)</b>. Dues will then remind you that the MSME late-payment rules may not cover you, so treat its interest figure as not applicable.</p>
+<p class="note-small">This page is general information, not legal or tax advice.</p>
+"""))
+
+
 # ---------------------------------------------------------------- template
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -376,7 +459,7 @@ UI_EN = dict(
 LANGS = {
     "en": dict(ui=UI_EN, pages=PAGES, cta=CTA, up="../", dir="", names=dict(GUIDES), updated=UPDATED,
                hub=dict(title="Guides on late payments for micro and small businesses | Dues",
-                        description="Plain-English guides for Indian micro and small businesses: the 45-day rule, late-payment interest, Section 43B(h), reminder letters and the MSME ODR portal.",
+                        description="Plain-English guides for Indian micro and small businesses: the 45-day rule, late-payment interest, Section 43B(h), reminder letters, the MSME ODR portal and what applies to traders.",
                         h1="Guides on getting paid on time",
                         lead="Short, plain-English guides for Indian micro and small businesses whose buyers pay late.")),
     "hi": dict(ui=UI_HI, pages=PAGES_HI, cta=CTA_HI, up="../../", dir="hi/", names=NAMES_HI, updated=UPDATED_HI, hub=HUB_HI),
@@ -460,7 +543,7 @@ def build_page(lang, p):
     )
     jsonld = [
         {"@context": "https://schema.org", "@type": "Article", "headline": p["h1"], "description": p["description"],
-         "inLanguage": lang, "dateModified": UPDATED_ISO, "mainEntityOfPage": url(lang, path),
+         "inLanguage": lang, "dateModified": p.get("updated_iso", UPDATED_ISO), "mainEntityOfPage": url(lang, path),
          "publisher": {"@type": "Organization", "name": "Dues"}},
         {"@context": "https://schema.org", "@type": "FAQPage", "inLanguage": lang,
          "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in p["faq"]]},
@@ -471,7 +554,7 @@ def build_page(lang, p):
     <article class="article">
       <p class="crumbs"><a href="{L['up']}">Dues</a> › <a href="../guides/">{escape(ui['guides'])}</a> · {switch_link(lang, path)}</p>
       <h1>{escape(p['h1'])}</h1>
-      <p class="updated">{escape(ui['updated'].format(u=L['updated']))}</p>
+      <p class="updated">{escape(ui['updated'].format(u=p.get('updated', L['updated'])))}</p>
       {p['body']}
       {L['cta']}
       <section class="faq"><h2>{escape(ui['faq'])}</h2>{faq_html}</section>
@@ -520,14 +603,15 @@ def build_hub(lang):
 
 
 def build_sitemap():
-    paths = ["guides/"] + [f"{p['slug']}/" for p in PAGES]
-    rows = [f"  <url><loc>{SITE}/</loc><lastmod>{UPDATED_ISO}</lastmod></url>\n"]
-    for path in paths:
+    latest = max([UPDATED_ISO] + [p.get("updated_iso", UPDATED_ISO) for p in PAGES])
+    paths = [("guides/", latest)] + [(f"{p['slug']}/", p.get("updated_iso", UPDATED_ISO)) for p in PAGES]
+    rows = [f"  <url><loc>{SITE}/</loc><lastmod>{latest}</lastmod></url>\n"]
+    for path, lastmod in paths:
         for lang in ("en", "hi"):
             alts = "".join(
                 f'<xhtml:link rel="alternate" hreflang="{l}" href="{url(l, path)}"/>' for l in ("en", "hi")
             )
-            rows.append(f"  <url><loc>{url(lang, path)}</loc><lastmod>{UPDATED_ISO}</lastmod>{alts}</url>\n")
+            rows.append(f"  <url><loc>{url(lang, path)}</loc><lastmod>{lastmod}</lastmod>{alts}</url>\n")
     with open(os.path.join(ROOT, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n'
                 '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
