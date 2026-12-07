@@ -406,6 +406,10 @@ def head(lang, title, description, path, jsonld):
   <meta property="og:title" content="{escape(title)}" />
   <meta property="og:description" content="{escape(description)}" />
   <meta property="og:url" content="{canonical}" />
+  <link rel="icon" href="{up}icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="{up}favicon-32.png" type="image/png" sizes="32x32" />
+  <link rel="apple-touch-icon" href="{up}apple-touch-icon.png" />
+  <meta name="theme-color" content="#2f3b47" />
   <link rel="stylesheet" href="{up}styles.css" />
   <script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>
 </head>
