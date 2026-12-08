@@ -369,6 +369,14 @@
     firm: 'Mentions the MSMED Act and the buyer’s tax deduction. Use once a payment is late.',
     final: 'Shows the interest and says you may go to the MSME dispute portal. Use only if you are ready to.',
   };
+  // For traders and medium businesses the MSMED late-payment rules may not apply,
+  // so their Firm and Last reminders leave out the law, the interest and the portal.
+  const TONE_HINT_PLAIN = {
+    friendly: TONE_HINT.friendly,
+    firm: 'Asks for payment within 7 days. It does not quote the MSMED Act, because the late-payment law may not cover your business.',
+    final: 'Says you may stop credit and take other steps. No MSME law or interest, because the law may not cover your business.',
+  };
+  const lawCovers = () => C.eligibility(state.profile).ok;
 
   function openRemind(inv) {
     remindInv = inv;
@@ -407,6 +415,21 @@ ${seller} की ओर से नमस्कार। यह एक विन�
 कृपया भुगतान की व्यवस्था करें। यदि भुगतान हो चुका है, तो कृपया उसका विवरण भेज दें और इस संदेश को अनदेखा करें।
 
 आपके सहयोग के लिए धन्यवाद।${sign}`;
+    }
+
+    if (!lawCovers()) {
+      if (tone === 'firm') {
+        return `आदरणीय ${inv.buyer},
+
+यह ${invRef} के ${money2(a.outstanding)} के भुगतान के बारे में है, जो ${due} तक होना था${isOverdue ? ` और अब ${a.daysOverdue} दिन लेट है` : ''}।
+
+हमने तय शर्तों के अनुसार सप्लाई की है। कृपया 7 दिनों के भीतर बकाया राशि का भुगतान कर दें। अगर बिल या सप्लाई में कोई समस्या है, तो हमें बताएँ ताकि हम उसे सुलझा सकें।${sign}`;
+      }
+      return `आदरणीय ${inv.buyer},
+
+पहले भेजे गए रिमाइंडर के बावजूद, ${invRef} के ${money2(a.outstanding)} का भुगतान, जो ${due} तक होना था, अभी भी बाकी है${isOverdue ? ` (${a.daysOverdue} दिन लेट)` : ''}।
+
+कृपया इस संदेश के 7 दिनों के भीतर बकाया चुका दें। जवाब न मिलने पर हमें आगे उधार पर सप्लाई रोकनी पड़ेगी और बकाया वसूलने के लिए दूसरे कदम उठाने पड़ सकते हैं।${sign}`;
     }
 
     if (tone === 'firm') {
@@ -449,6 +472,21 @@ Could you please arrange the payment? If it has already been processed, kindly s
 Thank you for your continued business.${sign}`;
     }
 
+    if (!lawCovers()) {
+      if (tone === 'firm') {
+        return `Dear ${inv.buyer},
+
+This is about payment of ${money2(a.outstanding)} for ${invRef}, which was due on ${fmtDate(a.dueDate)}${isOverdue ? ` and is now ${plural(a.daysOverdue, 'day')} late` : ''}.
+
+We supplied as agreed and request you to clear the amount within 7 days. If there is any problem with the invoice or the supply, please tell us so we can sort it out.${sign}`;
+      }
+      return `Dear ${inv.buyer},
+
+Despite earlier reminders, payment of ${money2(a.outstanding)} for ${invRef}, due on ${fmtDate(a.dueDate)}, is still pending${isOverdue ? ` (${plural(a.daysOverdue, 'day')} late)` : ''}.
+
+Please clear the dues within 7 days of this message. If we do not hear from you, we will have to stop further supplies on credit and may take other steps to recover the amount.${sign}`;
+    }
+
     if (tone === 'firm') {
       return `Dear ${inv.buyer},
 
@@ -473,7 +511,7 @@ Please clear the dues within 7 days of this message. If we do not receive paymen
     const tone = dlgRem.querySelector('input[name="tone"]:checked').value;
     const lang = currentRemindLang();
     const a = C.analyseInvoice(remindInv, state.settings.bankRate, todayISO());
-    $('#tone-hint').textContent = TONE_HINT[tone];
+    $('#tone-hint').textContent = (lawCovers() ? TONE_HINT : TONE_HINT_PLAIN)[tone];
     const box = $('#remind-text');
     box.lang = lang;
     box.value = message(tone, remindInv, a, lang);

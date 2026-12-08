@@ -438,7 +438,7 @@ PAGES.append(dict(
 <p>Parliament passed the Micro, Small and Medium Enterprises Development (Amendment) Bill, 2026 in August 2026. It brings a new national registration platform, faster timelines for delayed-payment cases and new penalties. The bill as introduced does <b>not</b> change who is covered by the late-payment sections (15 to 24). Its parts start only on dates the government notifies.</p>
 
 <h2>Using Dues if you are a trader</h2>
-<p>Dues still works as a khata for money owed to you. You can write down unpaid bills, see who owes what, and draft a polite reminder. In your business details, choose <b>Buy and sell (trading)</b>. Dues will then remind you that the MSME late-payment rules may not cover you, so treat its interest figure as not applicable.</p>
+<p>Dues still works as a khata for money owed to you. You can write down unpaid bills, see who owes what, and draft a polite reminder. In your business details, choose <b>Buy and sell (trading)</b>. Dues will then remind you that the MSME late-payment rules may not cover you, so treat its interest figure as not applicable. Its Firm and Last reminders will also leave out the MSMED Act, the interest and the dispute portal.</p>
 <p class="note-small">This page is general information, not legal or tax advice.</p>
 """))
 
